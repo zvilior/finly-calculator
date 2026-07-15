@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>מחשבון צמיחה | Finly</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --navy:    #2B4C8C;
+      --navy-dk: #1E3568;
+      --navy-md: #3D6CB5;
+      --gold:    #C8A030;
+      --gold-lt: #FDF3D8;
+      --green:   #27AE60;
+      --green-lt:#E8F8EF;
+      --bg:      #EBF0F8;
+      --white:   #FFFFFF;
+      --text:    #1E2D45;
+      --text2:   #6B84A0;
+      --border:  #C8D4E8;
+      --radius:  14px;
+      --rsm:     9px;
+    }
+
+    * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+
+    body {
+      font-family: -apple-system, 'SF Pro Text', 'Segoe UI', Arial, 'Noto Sans Hebrew', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      direction: rtl;
+      min-height: 100vh;
+      padding-bottom: 52px;
+    }
+
+    /* ── HEADER ─────────────────────────────────────── */
+    .hdr {
+      background: var(--navy-dk);
+      color: #fff;
+      padding: 16px 20px 14px;
+      position: relative;
+      overflow: hidden;
+    }
+    .hdr::after {
+      content: '';
+      position: absolute;
+      top: -30px; left: -30px;
+      width: 130px; height: 130px;
+      border-radius: 50%;
+      background: rgba(255,255,255,.05);
+    }
+    .hdr-brand  { font-size:11px; letter-spacing:.14em; opacity:.55; text-transform:uppercase; margin-bottom:4px; }
+    .hdr-title  { font-size:21px; font-weight:700; letter-spacing:-.3px; }
+    .hdr-sub    { font-size:12px; opacity:.55; margin-top:3px; }
+
+    /* ── FORM CARD ──────────────────────────────────── */
+    .form-card {
+      margin: 14px 14px 0;
+      background: var(--white);
+      border-radius: var(--radius);
+      padding: 16px;
+      border: 1px solid var(--border);
+    }
+    .form-title {
+      font-size:12px; font-weight:700; color:var(--navy);
+      text-transform:uppercase; letter-spacing:.08em; margin-bottom:14px;
+      display:flex; justify-content:space-between; align-items:center;
+    }
+    .counter {
+      font-size:12px; font-weight:600;
+      background: var(--bg);
+      color: var(--text2);
+      padding: 2px 10px;
+      border-radius: 20px;
+    }
+
+    /* ── FIELDS ─────────────────────────────────────── */
+    .field { margin-bottom:11px; }
+    .field label { display:block; font-size:13px; font-weight:600; color:var(--text); margin-bottom:4px; }
+    .field-hint  { font-size:11px; color:var(--text2); margin-bottom:4px; }
+
+    .input-wrap { position:relative; }
+    .input-wrap input {
+      width:100%; padding:11px 12px 11px 46px;
+      border:1.5px solid var(--border); border-radius:var(--rsm);
+      font-size:16px; font-family:inherit;
+      background:var(--bg); color:var(--text);
+      direction:ltr; text-align:right;
+      transition:border-color .15s;
+      -webkit-appearance:none; appearance:none;
+    }
+    .input-wrap input[type=text] { direction:rtl; text-align:right; }
+    .input-wrap input::placeholder { color:var(--border); }
+    .input-wrap input:focus { outline:none; border-color:var(--navy); background:var(--white); }
+    .unit { position:absolute; left:12px; top:50%; transform:translateY(-50%); font-size:13px; color:var(--text2); pointer-events:none; }
+
+    input[type=number]::-webkit-outer-spin-button,
+    input[type=number]::-webkit-inner-spin-button { -webkit-appearance:none; }
+    input[type=number] { -moz-appearance:textfield; }
+
+    /* ── LIVE PREVIEW ───────────────────────────────── */
+    .preview {
+      display:none;
+      background: var(--navy);
+      border-radius: var(--rsm);
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      color: #fff;
+    }
+    .preview-row   { display:flex; justify-content:space-between; align-items:baseline; }
+    .preview-label { font-size:12px; opacity:.65; }
+    .preview-num   { font-size:26px; font-weight:800; direction:ltr; }
+    .preview-shekel { color:var(--gold); font-weight:800; }
+    .preview-save  { font-size:12px; margin-top:5px; color:#9ECFEF; }
+
+    /* ── ADD BUTTON ─────────────────────────────────── */
+    .add-btn {
+      width:100%; padding:12px;
+      background:var(--navy); color:#fff;
+      border:none; border-radius:var(--rsm);
+      font-size:15px; font-weight:700; font-family:inherit;
+      cursor:pointer; transition:opacity .15s, transform .1s;
+    }
+    .add-btn:disabled { opacity:.3; cursor:not-allowed; }
+    .add-btn:active:not(:disabled) { transform:scale(.98); }
+
+    /* ── DIVIDER ────────────────────────────────────── */
+    .section-label {
+      font-size:11px; font-weight:700; color:var(--text2);
+      text-transform:uppercase; letter-spacing:.09em;
+      margin: 16px 14px 8px;
+    }
+
+    /* ── GOAL CARDS ─────────────────────────────────── */
+    .goal-card {
+      margin: 0 14px 10px;
+      background: var(--white);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      animation: slideIn .2s ease;
+    }
+    @keyframes slideIn { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:translateY(0); } }
+
+    .goal-stripe { height:3px; background:var(--navy); }
+
+    .goal-body { padding:14px; }
+
+    .goal-hdr  { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px; }
+    .goal-name { font-size:16px; font-weight:700; color:var(--text); }
+    .goal-meta { font-size:11px; color:var(--text2); margin-top:2px; }
+    .goal-del  {
+      background:none; border:none; font-size:17px; color:var(--text2);
+      cursor:pointer; padding:0; line-height:1; padding-right: 6px;
+    }
+    .goal-del:hover { color:#C0392B; }
+
+    .goal-nums { display:flex; gap:10px; margin-bottom:12px; }
+
+    .goal-box {
+      flex:1; border-radius:var(--rsm); padding:10px 12px;
+      text-align:center;
+    }
+    .goal-box-main { background:var(--navy); color:#fff; }
+    .goal-box-floor { background:var(--bg); }
+
+    .gbox-label { font-size:10px; opacity:.65; margin-bottom:4px; text-transform:uppercase; letter-spacing:.06em; }
+    .gbox-val   { font-size:26px; font-weight:800; direction:ltr; line-height:1; }
+    .gbox-shekel { color:var(--gold); }
+    .gbox-floor-shekel { color:var(--text2); }
+    .gbox-unit  { font-size:11px; margin-top:2px; opacity:.6; }
+
+    .goal-saving {
+      background:var(--green-lt);
+      border-radius:var(--rsm);
+      padding: 8px 12px;
+      display:flex; justify-content:space-between; align-items:center;
+    }
+    .goal-saving-neg {
+      background:var(--bg);
+    }
+    .save-text  { font-size:13px; font-weight:600; color:var(--green); }
+    .save-text-neg { color:var(--text2); }
+    .save-badge {
+      font-size:12px; font-weight:800;
+      background:var(--gold); color:#fff;
+      padding:3px 10px; border-radius:20px;
+    }
+
+    /* ── SUMMARY ─────────────────────────────────────── */
+    .summary {
+      display:none;
+      margin: 0 14px 0;
+      background: var(--navy-dk);
+      border-radius: var(--radius);
+      padding: 16px;
+      color: #fff;
+    }
+    .sum-title { font-size:11px; opacity:.55; text-transform:uppercase; letter-spacing:.09em; margin-bottom:12px; }
+    .sum-row   { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px; }
+    .sum-label { font-size:14px; opacity:.75; }
+    .sum-val   { font-size:22px; font-weight:800; direction:ltr; }
+    .sum-shekel { color:var(--gold); }
+    .sum-sep   { border:none; border-top:1px solid rgba(255,255,255,.15); margin:10px 0; }
+    .sum-save-row { display:flex; justify-content:space-between; align-items:center; }
+    .sum-save-label { font-size:14px; color:#7DCEA0; }
+    .sum-save-val   { font-size:24px; font-weight:800; direction:ltr; color:#7DCEA0; }
+    .sum-save-pct   { font-size:12px; color:rgba(125,206,160,.8); margin-top:3px; text-align:left; }
+
+    /* ── DISCLAIMER ──────────────────────────────────── */
+    .disclaimer {
+      margin: 14px 14px 0;
+      padding: 10px 12px;
+      background: rgba(43,76,140,.07);
+      border-radius: var(--rsm);
+      border-right: 3px solid var(--navy-md);
+      font-size:11px; color:var(--text2); line-height:1.55;
+    }
+
+    /* ── SAVE ────────────────────────────────────────── */
+    .save-btn {
+      display:block; width:calc(100% - 28px); margin:12px 14px 0;
+      padding:14px;
+      background:var(--gold); color:#fff;
+      border:none; border-radius:var(--radius);
+      font-size:16px; font-weight:800; font-family:inherit;
+      cursor:pointer; transition:opacity .15s, transform .1s;
+      letter-spacing:.01em;
+    }
+    .save-btn:disabled { opacity:.3; cursor:not-allowed; }
+    .save-btn:active:not(:disabled) { transform:scale(.98); }
+
+    /* ── DARK MODE ───────────────────────────────────── */
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg:     #1A2236;
+        --white:  #243050;
+        --text:   #E8EEF8;
+        --text2:  #7A8FAA;
+        --border: #2E4070;
+        --green-lt: rgba(39,174,96,.15);
+        --gold-lt: rgba(200,160,48,.15);
+      }
+      .disclaimer { background:rgba(43,76,140,.2); }
+    }
+  </style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr-brand">Finly · מחשבון תרחיש</div>
+  <div class="hdr-title">מחשבון חיסכון</div>
+  <div class="hdr-sub">השווה עד 5 מטרות חיסכון</div>
+</div>
+
+<div class="form-card">
+  <div class="form-title">
+    הוסף מטרה
+    <span class="counter" id="counter">0 / 5</span>
+  </div>
+
+  <div class="field">
+    <label for="goalName">שם המטרה</label>
+    <div class="input-wrap">
+      <input type="text" id="goalName" placeholder="למשל: בר מצווה של יוסי">
+    </div>
+  </div>
+
+  <div class="field">
+    <label for="target">סכום יעד</label>
+    <div class="input-wrap">
+      <input type="number" id="target" placeholder="30000" min="0" step="1000" inputmode="numeric">
+      <span class="unit">₪</span>
+    </div>
+  </div>
+
+  <div class="field">
+    <label for="months">כמה זמן עד היעד</label>
+    <div class="input-wrap">
+      <input type="number" id="months" placeholder="120" min="1" step="1" inputmode="numeric">
+      <span class="unit">חודשים</span>
+    </div>
+  </div>
+
+  <div class="field">
+    <label for="growthRate">תשואה שנתית — שלב צמיחה</label>
+    <div class="input-wrap">
+      <input type="number" id="growthRate" placeholder="הזן %" min="0" max="100" step="0.5" inputmode="decimal">
+      <span class="unit">%</span>
+    </div>
+  </div>
+
+  <div class="field">
+    <label for="landMonths">מתי לעבור לסולידי</label>
+    <div class="field-hint">חודשים לפני מועד היעד</div>
+    <div class="input-wrap">
+      <input type="number" id="landMonths" placeholder="חודשים" min="1" step="1" inputmode="numeric">
+      <span class="unit">חודשים</span>
+    </div>
+  </div>
+
+  <div class="field">
+    <label for="landRate">תשואה שנתית — מסלול סולידי</label>
+    <div class="input-wrap">
+      <input type="number" id="landRate" placeholder="הזן %" min="0" max="100" step="0.5" inputmode="decimal">
+      <span class="unit">%</span>
+    </div>
+  </div>
+
+  <div class="preview" id="preview">
+    <div class="preview-row">
+      <span class="preview-label">עם ההנחות שלך</span>
+      <span class="preview-num"><span class="preview-shekel">₪</span><span id="previewVal">—</span> / חודש</span>
+    </div>
+    <div class="preview-save" id="previewSave"></div>
+  </div>
+
+  <button class="add-btn" id="addBtn" disabled onclick="addGoal()">+ הוסף מטרה לרשימה</button>
+</div>
+
+<div id="goalsWrap" style="display:none">
+  <div class="section-label">המטרות שלך</div>
+  <div id="goalsList"></div>
+</div>
+
+<div class="summary" id="summary"></div>
+
+<div class="disclaimer">
+  ⚠️ מחשבון תרחיש בלבד. הנחות התשואה הן שלך — לא המלצה של Finly. תשואות עבר אינן ערובה לעתיד. לבחירת מכשיר פיננסי — פנה לצבי, והוא יחבר אותך לבעל רישיון מתאים.
+</div>
+
+<button class="save-btn" id="saveBtn" disabled onclick="saveAll()">שלח לשיחה</button>
+
+<script>
+  const tg = window.Telegram?.WebApp;
+  if (tg) {
+    tg.ready(); tg.expand();
+    if (tg.MainButton) {
+      tg.MainButton.setText('שלח לשיחה');
+      tg.MainButton.onClick(saveAll);
+      document.getElementById('saveBtn').style.display = 'none';
+    }
+  }
+
+  const p = new URLSearchParams(window.location.search);
+  if (parseFloat(p.get('target'))) document.getElementById('target').value  = parseFloat(p.get('target'));
+  if (parseInt(p.get('months')))   document.getElementById('months').value  = parseInt(p.get('months'));
+  if (p.get('name'))               document.getElementById('goalName').value = decodeURIComponent(p.get('name'));
+
+  const goals = [], MAX = 5;
+  const STRIPES = ['#2B4C8C','#1E7E4F','#7B3F9E','#C0392B','#C87820'];
+  let currentCalc = null;
+
+  function annuityFV(r, n) {
+    if (n <= 0) return 0;
+    if (Math.abs(r) < 1e-10) return n;
+    return (Math.pow(1+r, n) - 1) / r;
+  }
+
+  function calcM(T, N, R1, nL, R2) {
+    const nG = N - nL;
+    if (nG <= 0 || nL <= 0) return null;
+    const r1 = Math.pow(1+R1, 1/12) - 1;
+    const r2 = Math.pow(1+R2, 1/12) - 1;
+    const d  = annuityFV(r1, nG) * Math.pow(1+r2, nL) + annuityFV(r2, nL);
+    return d > 0 ? Math.max(T / d, 0) : null;
+  }
+
+  function fmt(n) { return Math.round(n).toLocaleString('he-IL'); }
+
+  function recalc() {
+    const T  = parseFloat(document.getElementById('target').value);
+    const N  = parseInt(document.getElementById('months').value);
+    const R1 = parseFloat(document.getElementById('growthRate').value);
+    const nL = parseInt(document.getElementById('landMonths').value);
+    const R2 = parseFloat(document.getElementById('landRate').value);
+    const ok = T>0 && N>0 && !isNaN(R1) && !isNaN(nL) && !isNaN(R2);
+    const $p = document.getElementById('preview');
+    const $a = document.getElementById('addBtn');
+    if (!ok) { $p.style.display='none'; $a.disabled=true; currentCalc=null; return; }
+    const M = calcM(T, N, R1/100, nL, R2/100);
+    if (!M) { $p.style.display='none'; $a.disabled=true; currentCalc=null; return; }
+    const floor = T/N, saving = floor-M, pct = Math.round((saving/floor)*100);
+    currentCalc = {M, floor, saving, pct, T, N, R1, nL, R2};
+    document.getElementById('previewVal').textContent = fmt(M);
+    document.getElementById('previewSave').textContent = saving > 0
+      ? 'זול ב-₪' + fmt(saving) + '/חודש (' + pct + '%) לעומת חיסכון ללא השקעה'
+      : 'גבוה מחיסכון ללא השקעה — שנה את ההנחות';
+    $p.style.display = 'block';
+    $a.disabled = goals.length >= MAX;
+  }
+
+  function addGoal() {
+    if (!currentCalc || goals.length >= MAX) return;
+    const name = document.getElementById('goalName').value.trim() || ('מטרה ' + (goals.length+1));
+    goals.push({name, c: {...currentCalc}, stripe: STRIPES[goals.length]});
+    renderGoals(); updateSummary(); updateSave();
+    document.getElementById('goalName').value = '';
+    ['growthRate','landMonths','landRate'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('preview').style.display = 'none';
+    document.getElementById('addBtn').disabled = true;
+    currentCalc = null;
+    document.getElementById('counter').textContent = goals.length + ' / ' + MAX;
+  }
+
+  function removeGoal(i) {
+    goals.splice(i, 1);
+    renderGoals(); updateSummary(); updateSave();
+    document.getElementById('counter').textContent = goals.length + ' / ' + MAX;
+    recalc();
+  }
+
+  function renderGoals() {
+    const $wrap = document.getElementById('goalsWrap');
+    const $list = document.getElementById('goalsList');
+    if (!goals.length) { $wrap.style.display='none'; return; }
+    $wrap.style.display = 'block';
+    $list.innerHTML = goals.map((g, i) => {
+      const c = g.c, mR = fmt(c.M), fR = fmt(c.floor), sR = fmt(c.saving), yrs = (c.N/12).toFixed(1);
+      const pos = c.saving > 0;
+      return `<div class="goal-card">
+        <div class="goal-stripe" style="background:${g.stripe}"></div>
+        <div class="goal-body">
+          <div class="goal-hdr">
+            <div>
+              <div class="goal-name">${esc(g.name)}</div>
+              <div class="goal-meta">₪${fmt(c.T)} · ${c.N} חודשים (${yrs} שנים)</div>
+            </div>
+            <button class="goal-del" onclick="removeGoal(${i})">×</button>
+          </div>
+          <div class="goal-nums">
+            <div class="goal-box goal-box-main">
+              <div class="gbox-label">עם ההנחות שלך</div>
+              <div class="gbox-val"><span class="gbox-shekel">₪</span>${mR}</div>
+              <div class="gbox-unit">לחודש</div>
+            </div>
+            <div class="goal-box goal-box-floor">
+              <div class="gbox-label" style="color:var(--text2)">ללא השקעה</div>
+              <div class="gbox-val" style="color:var(--text2);font-size:20px"><span class="gbox-floor-shekel">₪</span>${fR}</div>
+              <div class="gbox-unit">לחודש</div>
+            </div>
+          </div>
+          <div class="goal-saving ${pos ? '' : 'goal-saving-neg'}">
+            <span class="${pos ? 'save-text' : 'save-text-neg'}">${pos ? '✓ זול ב-₪' + sR + '/חודש' : 'גבוה מהרצפה'}</span>
+            ${pos ? `<span class="save-badge">${c.pct}%</span>` : ''}
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  function updateSummary() {
+    const $s = document.getElementById('summary');
+    if (goals.length < 2) { $s.style.display='none'; return; }
+    $s.style.display = 'block';
+    const tM = goals.reduce((s,g) => s+g.c.M, 0);
+    const tF = goals.reduce((s,g) => s+g.c.floor, 0);
+    const tS = tF - tM, pct = Math.round((tS/tF)*100);
+    $s.innerHTML = `
+      <div class="sum-title">סה"כ לכל המטרות</div>
+      <div class="sum-row">
+        <span class="sum-label">עם ההנחות שלך</span>
+        <span class="sum-val"><span class="sum-shekel">₪</span>${fmt(tM)}/חודש</span>
+      </div>
+      <div class="sum-row">
+        <span class="sum-label" style="opacity:.5">ללא השקעה</span>
+        <span class="sum-val" style="font-size:17px;opacity:.6"><span class="sum-shekel">₪</span>${fmt(tF)}/חודש</span>
+      </div>
+      <hr class="sum-sep">
+      ${tS > 0 ? `
+        <div class="sum-save-row">
+          <span class="sum-save-label">✓ חיסכון כולל</span>
+          <span class="sum-save-val">₪${fmt(tS)}/חודש</span>
+        </div>
+        <div class="sum-save-pct">${pct}% זול יותר עם השקעה נבונה</div>
+      ` : `<div style="font-size:13px;opacity:.6">שנה את ההנחות לתוצאה טובה יותר</div>`}
+    `;
+  }
+
+  function updateSave() {
+    const dis = !goals.length;
+    document.getElementById('saveBtn').disabled = dis;
+    if (tg?.MainButton) { dis ? tg.MainButton.hide() : (tg.MainButton.show(), tg.MainButton.enable()); }
+  }
+
+  function saveAll() {
+    if (!goals.length) return;
+    const payload = JSON.stringify({
+      goals: goals.map(g => ({
+        name: g.name, monthly: Math.round(g.c.M), floor_monthly: Math.round(g.c.floor),
+        basis: 'projected', target: g.c.T, total_months: g.c.N,
+        growth_rate: g.c.R1, land_months: g.c.nL, land_rate: g.c.R2
+      })),
+      total_monthly:       Math.round(goals.reduce((s,g) => s+g.c.M, 0)),
+      total_floor_monthly: Math.round(goals.reduce((s,g) => s+g.c.floor, 0))
+    });
+    if (tg?.sendData) tg.sendData(payload);
+    else alert('סה"כ: ₪' + fmt(goals.reduce((s,g) => s+g.c.M, 0)) + ' לחודש');
+  }
+
+  function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  ['target','months','growthRate','landMonths','landRate','goalName']
+    .forEach(id => document.getElementById(id).addEventListener('input', recalc));
+
+  updateSave();
+  recalc();
+</script>
+</body>
+</html>
